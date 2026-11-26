@@ -277,6 +277,31 @@ export const crmService = {
   },
 
   /**
+   * Atualiza o valor de honorários de um lead diretamente no Supabase
+   */
+  async updateLeadHonorarios(leadId, valor) {
+    const numVal = parseFloat(valor) || 0;
+    if (supabase) {
+      try {
+        const { error } = await supabase
+          .from('crm_leads')
+          .update({ valor_honorarios: numVal, updated_at: new Date().toISOString() })
+          .eq('id', leadId);
+        if (error) {
+          console.error('[crmService] Erro ao atualizar honorários:', error);
+          return { success: false, error };
+        }
+        await this.syncWithComercial();
+        return { success: true, valor: numVal };
+      } catch (err) {
+        console.error('[crmService] Exceção ao atualizar honorários:', err);
+        return { success: false, error: err };
+      }
+    }
+    return { success: false, error: 'Supabase offline' };
+  },
+
+  /**
    * Sincroniza métricas reais com o localStorage e emite evento para atualizar o app
    */
   async syncWithComercial() {

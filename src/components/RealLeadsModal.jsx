@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Search, Phone, ExternalLink, Zap, Clock, ShieldCheck, CheckCircle2, User, Copy, Check, Filter, MessageSquare, DollarSign, Calendar, FileText } from 'lucide-react';
+import { X, Search, Phone, ExternalLink, Zap, Clock, ShieldCheck, CheckCircle2, User, Copy, Check, Filter, MessageSquare, DollarSign, Calendar, FileText, Edit2, Loader2 } from 'lucide-react';
 import { crmService } from '../services/crmService';
 
 export default function RealLeadsModal({ isOpen, onClose, leads = [], onRefresh, isRefreshing, initialStage = 'all' }) {
@@ -7,7 +7,29 @@ export default function RealLeadsModal({ isOpen, onClose, leads = [], onRefresh,
   const [stageFilter, setStageFilter] = useState(initialStage || 'all');
   const [sourceMode, setSourceMode] = useState('traffic'); // 'traffic' | 'all'
   const [copied, setCopied] = useState(false);
+  const [editingLeadId, setEditingLeadId] = useState(null);
+  const [editingVal, setEditingVal] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
   const webhookUrl = 'https://dc-comercial.vercel.app/api/webhook/legendary';
+
+  const handleStartEdit = (lead) => {
+    setEditingLeadId(lead.id);
+    const currentVal = Number(lead.valor_honorarios) > 0 ? lead.valor_honorarios : '';
+    setEditingVal(currentVal ? String(currentVal) : '');
+  };
+
+  const handleSaveHonorarios = async (leadId) => {
+    setIsSaving(true);
+    const num = parseFloat(String(editingVal).replace(',', '.')) || 0;
+    const res = await crmService.updateLeadHonorarios(leadId, num);
+    if (res.success) {
+      setEditingLeadId(null);
+      if (onRefresh) onRefresh();
+    } else {
+      alert('Erro ao salvar valor: ' + (res.error?.message || 'Falha no banco'));
+    }
+    setIsSaving(false);
+  };
 
   // Sincroniza o filtro da etapa sempre que o modal abre ou um card diferente for clicado
   useEffect(() => {
@@ -475,10 +497,67 @@ export default function RealLeadsModal({ isOpen, onClose, leads = [], onRefresh,
                   <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/5">
                     {(Number(lead.valor_honorarios) > 0 || isPago) && (
                       <div className="text-left sm:text-right">
-                        <span className="text-[10px] uppercase font-bold text-white/40 block">Honorários</span>
-                        <span className="text-sm font-bold text-emerald-400 font-mono">
-                          {(Number(lead.valor_honorarios) > 0 ? Number(lead.valor_honorarios) : 1327.78).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                        </span>
+                        <div className="flex items-center gap-1 sm:justify-end">
+                          <span className="text-[10px] uppercase font-bold text-white/40 block">Honorários</span>
+                          {editingLeadId !== lead.id && (
+                            <button
+                              onClick={() => handleStartEdit(lead)}
+                              className="text-white/40 hover:text-emerald-400 transition-colors p-0.5 rounded cursor-pointer"
+                              title="Editar valor exato deste contrato"
+                            >
+                              <Edit2 size={11} />
+                            </button>
+                          )}
+                        </div>
+
+                        {editingLeadId === lead.id ? (
+                          <div className="flex items-center gap-1 mt-1">
+                            <span className="text-xs text-emerald-400 font-bold">R$</span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              autoFocus
+                              value={editingVal}
+                              onChange={(e) => setEditingVal(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleSaveHonorarios(lead.id);
+                                if (e.key === 'Escape') setEditingLeadId(null);
+                              }}
+                              placeholder="1327.78"
+                              className="w-24 bg-black/60 border border-emerald-500/50 rounded px-2 py-0.5 text-xs text-white font-mono focus:outline-none focus:ring-1 focus:ring-emerald-400"
+                            />
+                            <button
+                              onClick={() => handleSaveHonorarios(lead.id)}
+                              disabled={isSaving}
+                              className="bg-emerald-500 hover:bg-emerald-400 text-black p-1 rounded font-bold cursor-pointer disabled:opacity-50"
+                              title="Salvar valor"
+                            >
+                              {isSaving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
+                            </button>
+                            <button
+                              onClick={() => setEditingLeadId(null)}
+                              className="bg-white/10 hover:bg-white/20 text-white p-1 rounded cursor-pointer"
+                              title="Cancelar"
+                            >
+                              <X size={12} />
+                            </button>
+                          </div>
+                        ) : (
+                          <div 
+                            onClick={() => handleStartEdit(lead)}
+                            className="cursor-pointer group/val flex items-center sm:justify-end gap-1"
+                            title="Clique para editar o valor real fechado"
+                          >
+                            <span className="text-sm font-bold text-emerald-400 font-mono group-hover/val:underline">
+                              {(Number(lead.valor_honorarios) > 0 ? Number(lead.valor_honorarios) : 1327.78).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                            </span>
+                            {Number(lead.valor_honorarios) === 0 && (
+                              <span className="text-[9px] px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 font-sans border border-amber-500/30" title="Valor padrão do ticket médio oficial. Clique no lápis para definir o valor real pago">
+                                padrão
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
 
