@@ -88,6 +88,23 @@ export const crmService = {
   },
 
   /**
+   * Identifica se um lead fechou venda no mês corrente (padrão: "pagamento realizado {mês}")
+   * Puxa estritamente a tag oficial solicitada: "pagamento realizado novembro", "pagamento realizado dezembro", etc.
+   */
+  isPagoLead(lead, targetMonth = null) {
+    if (!lead) return false;
+    const month = (targetMonth || this.getCurrentMonthName()).toLowerCase();
+    const tags = Array.isArray(lead.tags) ? lead.tags.map(t => String(t).toLowerCase().trim()) : [];
+    const tagsStr = tags.join(' ');
+
+    return tagsStr.includes(`pagamento realizado ${month}`) ||
+           tagsStr.includes(`pagamento realizado - ${month}`) ||
+           tagsStr.includes(`pagamento realizado (${month})`) ||
+           (tagsStr.includes('pagamento realizado') && tagsStr.includes(month)) ||
+           (tagsStr.includes('pago') && tagsStr.includes(month));
+  },
+
+  /**
    * Identifica se um lead pertence estritamente ao Tráfego Pago oficial da assessoria (Lei Seca)
    * no mês corrente (ex: novembro), eliminando contatos pessoais, indicações e meses passados.
    */
@@ -163,13 +180,8 @@ export const crmService = {
       const tagsStr = tags.join(' ').toLowerCase();
       const statusTicket = (lead.status_ticket || '').toLowerCase();
 
-      // 1. Pagamento Realizado = FECHADO
-      const isPago = tagsStr.includes('pagamento') || 
-                     tagsStr.includes('pago') || 
-                     tagsStr.includes('pagou') || 
-                     tagsStr.includes('comprovante') || 
-                     tagsStr.includes('fechad') || 
-                     tagsStr.includes('ganho');
+      // 1. Pagamento Realizado = FECHADO (Puxa estritamente a tag do mês atual, ex: "pagamento realizado novembro")
+      const isPago = this.isPagoLead(lead, month);
 
       // 2. Contrato Assinado (aguardando pagamento)
       const isAssinado = (tagsStr.includes('assinado') || 

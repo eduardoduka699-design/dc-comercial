@@ -342,11 +342,7 @@ export default function ComercialModule({ currentUser }) {
   // Gera dados consolidados reais para o gráfico de evolução (dia ou semana)
   const getDynamicChartData = () => {
     // Classificadores alinhados à taxonomia do CRM
-    const isPagoLead = (lead) => {
-      const t = (Array.isArray(lead.tags) ? lead.tags.join(' ') : '').toLowerCase();
-      const e = (lead.etapa_funil || '').toLowerCase();
-      return e === 'fechado' || t.includes('pagamento') || t.includes('pago') || t.includes('pagou') || t.includes('comprovante') || t.includes('fechad') || t.includes('ganho');
-    };
+    const isPagoLead = (lead) => crmService.isPagoLead(lead);
 
     const isAssinadoLead = (lead) => {
       const t = (Array.isArray(lead.tags) ? lead.tags.join(' ') : '').toLowerCase();

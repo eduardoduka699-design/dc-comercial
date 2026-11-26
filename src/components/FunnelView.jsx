@@ -91,7 +91,7 @@ export default function FunnelView({ role, metrics, setMetrics, goals }) {
           color: 'bg-[#10b981]', 
           benchmark: [20, 35], 
           benchmarkText: 'Honorários pagos',
-          tagRef: 'PAGAMENTO REALIZADO'
+          tagRef: 'PAGAMENTO REALIZADO {MÊS}'
         }
       ]
     }

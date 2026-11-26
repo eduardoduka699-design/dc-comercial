@@ -31,7 +31,7 @@ const metricTagBadges = {
   consultasRealizadas: 'REUNIÕES REALIZADAS {MÊS} - (SDR)',
   contratosEnviados: 'PROPOSTA ENVIADA - {MÊS}',
   contratosAssinados: 'CONTRATO ASSINADO (Aguardando Pgto)',
-  contratosFechados: 'PAGAMENTO REALIZADO (PAGO)',
+  contratosFechados: 'PAGAMENTO REALIZADO {MÊS}',
   honorariosMedios: 'Média de Honorários Pagos'
 };
 

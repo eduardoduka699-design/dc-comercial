@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Search, Phone, ExternalLink, Zap, Clock, ShieldCheck, CheckCircle2, User, Copy, Check, Filter, MessageSquare, DollarSign, Calendar, FileText } from 'lucide-react';
+import { crmService } from '../services/crmService';
 
 export default function RealLeadsModal({ isOpen, onClose, leads = [], onRefresh, isRefreshing, initialStage = 'all' }) {
   const [search, setSearch] = useState('');
@@ -39,11 +40,7 @@ export default function RealLeadsModal({ isOpen, onClose, leads = [], onRefresh,
   const activeLeads = sourceMode === 'traffic' ? trafficLeadsList : leads;
 
   // Classificadores auxiliares
-  const isPagoLead = (lead) => {
-    const t = (Array.isArray(lead.tags) ? lead.tags.join(' ') : '').toLowerCase();
-    const e = (lead.etapa_funil || '').toLowerCase();
-    return e === 'fechado' || t.includes('pagamento') || t.includes('pago') || t.includes('pagou') || t.includes('comprovante') || t.includes('fechad') || t.includes('ganho');
-  };
+  const isPagoLead = (lead) => crmService.isPagoLead(lead);
 
   const isAssinadoLead = (lead) => {
     const t = (Array.isArray(lead.tags) ? lead.tags.join(' ') : '').toLowerCase();
