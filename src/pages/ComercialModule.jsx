@@ -22,7 +22,7 @@ export default function ComercialModule({ currentUser }) {
     return saved === 'closer' ? 'closer' : 'sdr';
   });
   const [dateFilter, setDateFilter] = useState('Mês'); 
-  const [customDate, setCustomDate] = useState('');
+  const [dateRange, setDateRange] = useState(null);
   const [isDarkMode, setIsDarkMode] = useState(true);
   const exportRef = useRef(null);
   
@@ -180,7 +180,7 @@ export default function ComercialModule({ currentUser }) {
       const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
       
       pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save(`Relatorio_LeiSeca_${customDate || dateFilter}_${activeTab.toUpperCase()}.pdf`);
+      pdf.save(`Relatorio_LeiSeca_${dateRange?.start ? `${dateRange.start}_${dateRange.end}` : dateFilter}_${activeTab.toUpperCase()}.pdf`);
     } catch (err) {
       console.error('Erro ao gerar PDF', err);
     }
@@ -198,16 +198,39 @@ export default function ComercialModule({ currentUser }) {
       const currentMonth = now.getMonth();
       const currentYear = now.getFullYear();
 
-      // Filtro estrito de Tráfego Pago oficial de Novembro
-      const trafficLeads = crmLeads.filter(lead => crmService.isTrafficLead(lead));
+      const MONTH_PT = [
+        'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+        'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
+      ];
+
+      // Determina o mês alvo se o período selecionado estiver dentro de um único mês
+      let targetMonth = null;
+      if (dateRange?.start) {
+        const sParts = dateRange.start.split('-').map(Number);
+        const eParts = (dateRange.end || dateRange.start).split('-').map(Number);
+        if (sParts[0] === eParts[0] && sParts[1] === eParts[1]) {
+          targetMonth = MONTH_PT[sParts[1] - 1];
+        }
+      }
+
+      // Filtro de Tráfego Pago oficial (respeitando o mês do período selecionado, ou sem trava de mês se cruzar meses)
+      const trafficLeads = crmLeads.filter(lead => {
+        if (dateRange?.start && !targetMonth) {
+          const tagsStr = (Array.isArray(lead.tags) ? lead.tags.join(' ') : '').toLowerCase();
+          return !tagsStr.includes('indica') && !tagsStr.includes('organico') && !tagsStr.includes('ôrganico');
+        }
+        return crmService.isTrafficLead(lead, targetMonth);
+      });
 
       const filteredLeads = trafficLeads.filter(lead => {
         const leadDateStr = lead.created_at || lead.updated_at;
         if (!leadDateStr) return true;
+        const leadYMD = leadDateStr.slice(0, 10);
         const d = new Date(leadDateStr);
 
-        if (customDate) {
-          return leadDateStr.startsWith(customDate);
+        if (dateRange?.start) {
+          const end = dateRange.end || dateRange.start;
+          return leadYMD >= dateRange.start && leadYMD <= end;
         }
         if (dateFilter === 'Hoje') {
           return leadDateStr.startsWith(todayStr);
@@ -221,7 +244,7 @@ export default function ComercialModule({ currentUser }) {
         return true;
       });
 
-      const liveMetrics = crmService.calculateMetricsFromLeads(filteredLeads, false);
+      const liveMetrics = crmService.calculateMetricsFromLeads(filteredLeads, false, targetMonth);
 
       if (liveMetrics && liveMetrics[activeTab]) {
         const current = liveMetrics[activeTab];
@@ -240,14 +263,8 @@ export default function ComercialModule({ currentUser }) {
     let multiplier = 1;
     if (dateFilter === 'Hoje') multiplier = 0.05; 
     if (dateFilter === 'Semana') multiplier = 0.25; 
-    if (customDate) {
-      let hash = 0;
-      for (let i = 0; i < customDate.length; i++) {
-        hash = (hash << 5) - hash + customDate.charCodeAt(i);
-        hash |= 0;
-      }
-      const variance = ((Math.abs(hash) % 20) - 10) / 1000;
-      multiplier = Math.max(0.03, 0.05 + variance);
+    if (dateRange?.start) {
+      multiplier = 0.25;
     }
     
     const adjusted = { ...metrics };
@@ -490,13 +507,13 @@ export default function ComercialModule({ currentUser }) {
             {/* Custom Date Picker Popover */}
             <div className={`border-r mr-1 pr-1 ${isDarkMode ? 'border-white/10' : 'border-gray-200'}`}>
               <DatePicker 
-                selectedDate={customDate}
-                onSelectDate={(dateStr) => {
-                  setCustomDate(dateStr);
+                selectedRange={dateRange}
+                onSelectRange={(range) => {
+                  setDateRange(range);
                   setDateFilter('Calendário');
                 }}
                 onClear={() => {
-                  setCustomDate('');
+                  setDateRange(null);
                   setDateFilter('Mês');
                 }}
                 isDarkMode={isDarkMode}
@@ -509,10 +526,10 @@ export default function ComercialModule({ currentUser }) {
                 key={f}
                 onClick={() => {
                   setDateFilter(f);
-                  setCustomDate('');
+                  setDateRange(null);
                 }}
                 className={`px-2.5 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                  dateFilter === f && !customDate
+                  dateFilter === f && !dateRange
                     ? isDarkMode ? 'bg-white/10 text-white font-bold' : 'bg-gray-200 text-gray-900 font-bold'
                     : isDarkMode ? 'text-white/50 hover:text-white' : 'text-gray-500 hover:text-gray-900'
                 }`}
