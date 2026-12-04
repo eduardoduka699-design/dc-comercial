@@ -40,15 +40,20 @@ export default function RealLeadsModal({ isOpen, onClose, leads = [], onRefresh,
 
   if (!isOpen) return null;
 
-  // Identifica lead de Tráfego Pago oficial do mês corrente (Novembro)
+  // Mês corrente dinâmico (ex: dezembro -> Dezembro)
+  const currentMonthLower = crmService.getCurrentMonthName();
+  const currentMonthTitle = currentMonthLower.charAt(0).toUpperCase() + currentMonthLower.slice(1);
+
+  // Identifica lead de Tráfego Pago oficial do mês corrente
   const isTrafficLead = (lead) => {
     if (!lead) return false;
     const tags = Array.isArray(lead.tags) ? lead.tags.map(t => String(t).toLowerCase().trim()) : [];
     const tagsStr = tags.join(' ');
     if (tagsStr.includes('indica') || tagsStr.includes('organico') || tagsStr.includes('ôrganico')) return false;
-    const otherMonths = ['julho', 'agosto', 'setembro', 'outubro', 'dezembro', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho'];
+    const allMonths = ['julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho'];
+    const otherMonths = allMonths.filter(m => m !== currentMonthLower);
     const hasOther = otherMonths.some(m => tagsStr.includes(m));
-    const hasTarget = tagsStr.includes('novembro');
+    const hasTarget = tagsStr.includes(currentMonthLower);
     if (hasOther && !hasTarget) return false;
     if (hasTarget) return true;
     const dtStr = lead.created_at || lead.updated_at;
@@ -311,7 +316,7 @@ export default function RealLeadsModal({ isOpen, onClose, leads = [], onRefresh,
                     : 'text-white/50 hover:text-white'
                 }`}
               >
-                <span>🎯 Tráfego Novembro ({trafficLeadsList.length})</span>
+                <span>🎯 Tráfego {currentMonthTitle} ({trafficLeadsList.length})</span>
               </button>
               <button
                 type="button"
@@ -329,7 +334,7 @@ export default function RealLeadsModal({ isOpen, onClose, leads = [], onRefresh,
 
           <span className="text-[11px] text-white/40">
             {sourceMode === 'traffic' 
-              ? 'Exibindo leads oficiais de campanhas pagas de Novembro' 
+              ? `Exibindo leads oficiais de campanhas pagas de ${currentMonthTitle}` 
               : 'Exibindo todos os contatos (meses anteriores e indicações)'}
           </span>
         </div>
