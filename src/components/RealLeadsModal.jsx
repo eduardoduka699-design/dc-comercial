@@ -340,7 +340,7 @@ export default function RealLeadsModal({ isOpen, onClose, leads = [], onRefresh,
         </div>
 
         {/* Filtros Rápidos por Todas as Etapas do Funil */}
-        <div className="py-2.5 flex items-center gap-1.5 overflow-x-auto scrollbar-hide border-b border-white/10 text-xs">
+        <div className="py-3 flex items-center flex-wrap gap-2 border-b border-white/10 text-xs">
           <button
             onClick={() => setStageFilter('all')}
             className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer shrink-0 ${

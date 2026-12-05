@@ -28,9 +28,9 @@
 
 :root.dark {
   /* Dark Mode */
-  --bg-main: #0a0a0a;
-  --bg-card: #121212;
-  --bg-sidebar: #0d0d0d;
+  --bg-main: #141720;
+  --bg-card: #1c202b;
+  --bg-sidebar: #161a24;
   --border-color: #1f1f22;
   --border-hover: #2a2a2a;
   --text-main: #ffffff;
