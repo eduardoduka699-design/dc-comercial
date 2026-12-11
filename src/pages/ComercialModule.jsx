@@ -561,9 +561,11 @@ export default function ComercialModule({ currentUser }) {
             <div>
               <h2 className="text-2xl sm:text-3xl font-bold mb-1">{greeting}, {userFirstName}.</h2>
               <p className={`text-xs sm:text-sm ${isDarkMode ? 'text-white/50' : 'text-gray-500'}`}>
-                Visão executiva e controle do setor comercial {customDate ? (
+                Visão executiva e controle do setor comercial {dateRange?.start ? (
                   <span className="text-brand-blue font-bold ml-1">
-                    • Filtrado para o dia {customDate.split('-').reverse().join('/')}
+                    • {dateRange.start === dateRange.end
+                      ? `Filtrado para o dia ${dateRange.start.split('-').reverse().join('/')}`
+                      : `Período: ${dateRange.start.split('-').reverse().join('/')} a ${dateRange.end.split('-').reverse().join('/')}`}
                   </span>
                 ) : (
                   <span>• Período: {dateFilter}</span>
