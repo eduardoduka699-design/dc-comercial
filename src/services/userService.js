@@ -187,27 +187,37 @@ export const userService = {
     const updatedUsers = [newUser, ...currentUsers];
     this.saveLocalUsers(updatedUsers);
 
-    // Tenta salvar no Supabase em segundo plano de forma silenciosa
+    // Tenta salvar no Supabase primeiro com await para obter o UUID real
+    let savedUser = newUser;
     try {
       if (supabase) {
-        withTimeout(
-          supabase.from('usuarios').insert([{
-            nome: newUser.nome,
-            usuario: newUser.usuario,
-            senha: newUser.senha,
-            cargo: newUser.cargo,
-            status: newUser.status
-          }]),
-          2000
-        ).catch(err => {
-          console.warn('Falha ao sincronizar com Supabase remoto (banco em modo local):', err.message);
-        });
+        const { data, error } = await withTimeout(
+          supabase
+            .from('usuarios')
+            .insert([{
+              nome: newUser.nome,
+              usuario: newUser.usuario,
+              senha: newUser.senha,
+              cargo: newUser.cargo,
+              status: newUser.status
+            }])
+            .select()
+            .single(),
+          4000
+        );
+        if (!error && data) {
+          savedUser = data;
+          const synced = [savedUser, ...currentUsers.filter(u => u.id !== savedUser.id && u.usuario.toLowerCase() !== cleanUser)];
+          this.saveLocalUsers(synced);
+        } else if (error) {
+          console.warn('Erro ao inserir no Supabase:', error.message);
+        }
       }
     } catch (e) {
       console.warn('Supabase não disponível no momento. Usuário salvo no banco local.');
     }
 
-    return { success: true, data: newUser };
+    return { success: true, data: savedUser };
   },
 
   // Realiza Login
@@ -375,9 +385,9 @@ export const userService = {
     users[index] = updatedUser;
     this.saveLocalUsers(users);
 
-    // Tenta atualizar no Supabase em segundo plano
+    // Tenta atualizar no Supabase
     try {
-      if (supabase) {
+      if (supabase && id && !String(id).startsWith('usr_')) {
         const updatePayload = {
           nome: updatedUser.nome,
           cargo: updatedUser.cargo,
@@ -386,7 +396,10 @@ export const userService = {
         if (senha && senha.trim() !== '') {
           updatePayload.senha = updatedUser.senha;
         }
-        supabase.from('usuarios').update(updatePayload).eq('id', id).catch(() => {});
+        await withTimeout(
+          supabase.from('usuarios').update(updatePayload).eq('id', id),
+          4000
+        );
       }
     } catch {}
 
@@ -404,10 +417,18 @@ export const userService = {
     this.saveLocalUsers(filtered);
 
     try {
-      if (supabase) {
-        supabase.from('usuarios').delete().eq('id', id).catch(() => {});
+      if (supabase && id && !String(id).startsWith('usr_')) {
+        const { error } = await withTimeout(
+          supabase.from('usuarios').delete().eq('id', id),
+          4000
+        );
+        if (error) {
+          return { success: false, error: error.message };
+        }
       }
-    } catch {}
+    } catch (err) {
+      console.warn('Erro ao remover no Supabase:', err?.message);
+    }
 
     return { success: true };
   }
