@@ -12,17 +12,26 @@ export const crmService = {
   async fetchLiveCRMData() {
     let leads = [];
 
-    // 1. Tenta buscar direto no Supabase (tempo real e persistente)
+    // 1. Tenta buscar direto no Supabase (paginado de 1000 em 1000 para não cortar quando passar de 1000 leads)
     if (supabase) {
       try {
-        const { data, error } = await supabase
-          .from('crm_leads')
-          .select('*')
-          .order('updated_at', { ascending: false })
-          .limit(10000);
+        const PAGE_SIZE = 1000;
+        let from = 0;
+        let allLeads = [];
+        while (true) {
+          const { data, error } = await supabase
+            .from('crm_leads')
+            .select('*')
+            .order('updated_at', { ascending: false })
+            .range(from, from + PAGE_SIZE - 1);
 
-        if (!error && Array.isArray(data) && data.length > 0) {
-          leads = data;
+          if (error || !Array.isArray(data) || data.length === 0) break;
+          allLeads = allLeads.concat(data);
+          if (data.length < PAGE_SIZE) break;
+          from += PAGE_SIZE;
+        }
+        if (allLeads.length > 0) {
+          leads = allLeads;
         }
       } catch (err) {
         console.warn('[crmService] Supabase offline ou indisponível:', err);
